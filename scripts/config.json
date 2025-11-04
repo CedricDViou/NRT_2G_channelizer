@@ -1,0 +1,90 @@
+{
+	"roach_ip": "192.168.40.72",
+	"Fe": 3700000000.0,
+	"feed": "BF",
+	"bitstreams": {
+	  "pulsar": "../bof/pulsar_mode/pulsar_mode_v0_2023_Feb_02_1350.fpg",
+	  "extragalactic": "../bof/adc_receiver/adc_receiver_v2_2024_Nov_14_2125.fpg"
+	},
+	"monitoring_registers": {
+	  "pulsar": [
+		"sys_board_id",
+		"sys_clkcounter",
+		"sys_rev",
+		"sys_rev_rcs",
+		"sys_scratchpad",
+		"FPGA_ver",
+		"sync_cnt",
+		"armed_sync_cnt",
+		"frmr_pck_cur_timestamp",
+		"frmr_pck_cur_sample_cnt",
+		"frmr_pck_cur_sysfreq",
+		"frmr_acc_cnt",
+		"OneGbE_tx_full",
+		"channelizer_reorder_frm_cnt0",
+		"frm_data_ovr0",
+		"frm_data_ovr1",
+		"frm_data_ovr2",
+		"frm_data_ovr3",
+		"frm_data_ovr4",
+		"frm_data_ovr5",
+		"frm_data_ovr6",
+		"frm_data_ovr7",
+		"TGbE_tx_afull0",
+		"TGbE_tx_afull1",
+		"TGbE_tx_afull2",
+		"TGbE_tx_afull3",
+		"TGbE_tx_afull4",
+		"TGbE_tx_afull5",
+		"TGbE_tx_afull6",
+		"TGbE_tx_afull7",
+		"TGbE_tx_cnt0",
+		"TGbE_tx_cnt1",
+		"TGbE_tx_cnt2",
+		"TGbE_tx_cnt3",
+		"TGbE_tx_cnt4",
+		"TGbE_tx_cnt5",
+		"TGbE_tx_cnt6",
+		"TGbE_tx_cnt7",
+		"TGbE_tx_ovr0",
+		"TGbE_tx_ovr1",
+		"TGbE_tx_ovr2",
+		"TGbE_tx_ovr3",
+		"TGbE_tx_ovr4",
+		"TGbE_tx_ovr5",
+		"TGbE_tx_ovr6",
+		"TGbE_tx_ovr7"
+	  ],
+	  "extragalactic": [
+		"sync_cnt",
+		"armed_sync_cnt",
+		"TenGbE0_tx_cnt",
+		"TenGbE0_status",
+		"TenGbE1_tx_cnt",
+		"TenGbE1_status",
+		"TenGbE2_tx_cnt",
+		"TenGbE2_status",
+		"TenGbE3_tx_cnt",
+		"TenGbE3_status"
+	  ]
+	},
+	"receiver_configs": {
+	  "pulsar": {
+		"180": {"mac": "9c63c0f82f6e", "ip": "c0a805b4"},
+		"181": {"mac": "9c63c0f82f6e", "ip": "c0a805b5"},
+		"182": {"mac": "9c63c0f82f6e", "ip": "c0a805b6"},
+		"183": {"mac": "9c63c0f82f6e", "ip": "c0a805b7"},
+		"184": {"mac": "9c63c0f82f6f", "ip": "c0a805b8"},
+		"185": {"mac": "9c63c0f82f6f", "ip": "c0a805b9"},
+		"186": {"mac": "9c63c0f82f6f", "ip": "c0a805ba"},
+		"187": {"mac": "9c63c0f82f6f", "ip": "c0a805bb"}
+	  },
+	  "extragalactic": [
+		{"Fc": 1.000e9, "decimation": 2, "dst_IP": 3232235780, "dsp_port": 10000},
+		{"Fc": 1.100e9, "decimation": 2, "dst_IP": 3232235781, "dsp_port": 10001},
+		{"Fc": 1.200e9, "decimation": 2, "dst_IP": 3232235782, "dsp_port": 10002},
+		{"Fc": 1.300e9, "decimation": 2, "dst_IP": 3232235783, "dsp_port": 10003}
+	  ]
+	}
+  }
+  
