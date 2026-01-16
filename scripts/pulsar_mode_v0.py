@@ -29,7 +29,6 @@
 # Configure and run design adc_sst_v7 (SEFRAM + Channelizer (4x28MHz from 1.8GHz))
 ################################################################################
 
-
 import time
 import numpy as np
 import struct
@@ -53,17 +52,17 @@ channelizer = imp.reload(channelizer)
 
 
 roach2 = "192.168.40.71"
-bitstream = "../bof/pulsar_mode_v0/bit_files/pulsar_mode_v0_2023_Feb_02_1350.fpg"
+bitstream = "/app/channelizer_daemon/NRT_2G_channelizer/bof/pulsar_mode/pulsar_mode_v0_2023_Feb_02_1350.fpg"
 
-conf_Valon = True
+conf_Valon = False
 ADC_DVW_cal = True
 ADC_OGP_cal = True
 
-#FEED, Fe = 'HF', 3200000000.0 # 1.6-3.2  GHz
+# FEED, Fe = 'HF', 3200000000.0 # 1.6-3.2  GHz
 FEED, Fe = 'BF', 3700000000.0 #   0-1.85 GHz
 F_valon = Fe / 2
 Fsys = F_valon / 8
-Fin = 130000000# Hz
+Fin = 130000000  # Hz
 
 
 Valon = ADC_clock.ADC_clock()
@@ -73,7 +72,7 @@ if conf_Valon:
                    FB=Fin/1e6,
                    PB=-4,
                    )
-Valon.print_config()
+  Valon.print_config()
 
 
 lh = logging.StreamHandler()
@@ -173,53 +172,6 @@ class NRT_pulsar(object):
     # Configure 10G network
     # stop everything before configuration
     self.fpga.write_int('TenGbE_rst', 0xff)
-
-    # round robin over 8 different ports
-    TenGbE_ports = (10000,
-                    10000,
-                    10000,
-                    10000,
-                    10000,
-                    10000,
-                    10000,
-                    10000,
-                    )
-    for reg, port in enumerate(TenGbE_ports):
-        self.fpga.write_int('TGbEs_dst_port_cfg' , port)
-        self.fpga.write_int('TGbEs_dst_port_wr'  , 1<<reg)
-        self.fpga.write_int('TGbEs_dst_port_wr'  , 0)
-        
-
-    # fixed IP
-    self.fpga.write_int('TGbE_dst_ip0'   , 0xc0a805b4, blindwrite=True)   # 192.168.5.180
-    self.fpga.write_int('TGbE_dst_ip1'   , 0xc0a805b5, blindwrite=True)   # 192.168.5.181
-    self.fpga.write_int('TGbE_dst_ip2'   , 0xc0a805b6, blindwrite=True)   # 192.168.5.182
-    self.fpga.write_int('TGbE_dst_ip3'   , 0xc0a805b7, blindwrite=True)   # 192.168.5.183
-    self.fpga.write_int('TGbE_dst_ip4'   , 0xc0a805b8, blindwrite=True)   # 192.168.5.184
-    self.fpga.write_int('TGbE_dst_ip6'   , 0xc0a805b9, blindwrite=True)   # 192.168.5.185
-    self.fpga.write_int('TGbE_dst_ip7'   , 0xc0a805ba, blindwrite=True)   # 192.168.5.186
-    self.fpga.write_int('TGbE_dst_ip5'   , 0xc0a805bb, blindwrite=True)   # 192.168.5.187
-
-
-    # MAC table
-    #192.168.5.180-183  9c63c0f82f6e
-    #192.168.5.184-187  9c63c0f82f6f
-    
-    macs = [0x00ffffffffffff, ] * 256
-    macs[180] = 0x9c63c0f82f6e
-    macs[181] = 0x9c63c0f82f6e
-    macs[182] = 0x9c63c0f82f6e
-    macs[183] = 0x9c63c0f82f6e
-    macs[184] = 0x9c63c0f82f6f
-    macs[185] = 0x9c63c0f82f6f
-    macs[186] = 0x9c63c0f82f6f
-    macs[187] = 0x9c63c0f82f6f
-    
-    #gbe.set_arp_table(macs) # will fail
-    macs_pack = struct.pack('>%dQ' % (len(macs)), *macs)
-    for gbe in self.fpga.gbes:
-        self.fpga.blindwrite(gbe.name, macs_pack, offset=0x3000)
-    
     #for gbe in self.fpga.gbes:
     #    print(gbe.get_arp_details()[170:190])
 
@@ -238,20 +190,33 @@ class NRT_pulsar(object):
     self.fpga.write_int('cnt_rst', 1)
     self.fpga.write_int('cnt_rst', 0)
 
-  def arm_PPS(self):
+  def arm_PPS(self, at='now'):
     """
-    todo
+    Arm logic to trig on next PSS edge
     """
     self.fpga.write_int('reg_arm', 0)
-    now = time.time()
-    before_half_second = 0.5 - (now-int(now))
+    print("l.246 ", time.time())
+    if at == "now":
+      at = time.time()
+    else:
+      full_seconds_to_sleep = at - time.time() - 0.5
+      print("l.251 ", time.time())
+      time.sleep(full_seconds_to_sleep)
+      print("l.253 ", time.time())
+
+
+    before_half_second = 0.5 - (at-int(at))
     if before_half_second < 0:
       before_half_second += 1
+    print("l.259 ", time.time())
     time.sleep(before_half_second)
+    print("l.261 ", time.time())
     self.fpga.write_int('reg_arm', 1)
+    print("l.263 : armed", time.time())
+
 
   def listdev(self):
-    return self.fpga.listdev()
+    return self.fpga.listdev() # afficher tous les registres
 
   def monitor(self):
     for reg in self.monitoring_regs:
@@ -265,6 +230,15 @@ class NRT_pulsar(object):
       assert curr-prev == 1, "PPS not detected"
       print(".")
     return True
+
+  def PPS_phase(self):
+    # returns when change of PPS occurs during the second
+    curr_PPS_cnt = self.fpga.read_uint('sync_cnt')
+    new_PPS_cnt = self.fpga.read_uint('sync_cnt')
+    while new_PPS_cnt == curr_PPS_cnt:
+      new_PPS_cnt = self.fpga.read_uint('sync_cnt')
+    at = time.time()
+    return at-int(at)
 
   @property
   def feed(self):
@@ -283,6 +257,46 @@ class NRT_pulsar(object):
       ADC.adcmode=adcmode[self._feed]
 
 
+  def restart(self, at='now'):
+    """Part of the counter reset test for Ismael pulsar integration"""
+    # test restarting 10G
+    self.monitor(); print("\033[31;1;4mentering restart()\033[0m")
+    self.Channelizer.arm()
+    self.monitor(); print("\033[31;1;4marm done\033[0m")
+    self.Channelizer.force_eof()
+    self.monitor(); print("\033[31;1;4mforce_eof done\033[0m")
+    time.sleep(0.2)
+    self.monitor(); print("\033[31;1;4msleep(0.2) done\033[0m")
+    self.Channelizer.reset()
+    self.monitor(); print("\033[31;1;4mreset done\033[0m")
+
+    self.SEFRAM.disable()
+    self.monitor(); print("\033[31;1;4mSEFRAM.disable done\033[0m")
+    self.cnt_rst()
+    self.monitor(); print("\033[31;1;4mcnt_rst done\033[0m")
+    #self.SEFRAM.arm()    # à renomer
+    #self.monitor(); print("\033[31;1;4mSEFRAM.arm done\033[0m")
+    self.SEFRAM.enable()
+    self.monitor(); print("\033[31;1;4mSEFRAM.enable done\033[0m")
+    
+    self.monitor(); print("\033[31;1;4mentering arm_PPS at=%s\033[0m" % str(at))
+    self.arm_PPS(at=at)
+    self.monitor(); print("\033[31;1;4marm_PPS done\033[0m")
+
+    print(time.time())
+    print(self.PPSSphase())
+    print(time.time())
+
+    self.monitor(); print("\033[31;1;4mTRIGGED!!!!\033[0m")
+
+    self.SEFRAM.time = "now"  # set time to current UNIX timestamp
+    self.monitor(); print("\033[31;1;4mSEFRAM.time = now done\033[0m")
+
+    time.sleep(0.2)
+    self.monitor(); print("\033[31;1;4mRestart done\033[0m")
+
+
+
 mydesign = NRT_pulsar(
   roach2,
   bitstream=bitstream,
@@ -296,11 +310,25 @@ for d in dev:
     print(d)
 print("")
 
+# FPGA design need a PPS to provide time information to system.  Check that!
 print("PPS?")
 if mydesign.PPS_presents(nof_PPS=2):
     print('PPS found!')
+else:
+  raise "PPS NOT found!!!"
+
+# We noticed that when moving PC_roach from chariot to cHorloge room and then to computer room and then on Univers, PPS_phase was different.
+# This means that the exact second YYYYMMDD_HHMMSS.00000 is different between the PPS received by the ROACH2
+# (generated by GPS in clock room and transfered to chariot with WR-LEN) and the NTP time provided to Univers.
+# WE NEED TO UNDERSTAND THAT !!!
+PPS_phase = mydesign.PPS_phase()
+print('PPS phase = %f s' % PPS_phase)
+#assert -0.1 < PPS_phase < 0.1, "PPS rising edge too far away from system time full second: %f s" % PPS_phase
+
 
 if ADC_DVW_cal:
+  """Calibration of the FPGA digital input phase to properly capture samples from ADCs.
+  REQUIRED after FPGA programming.  May be stable over time for the same design but needs to be done between design reloads"""
   print('Calibrating ADCs')
   [ ADC.run_DVW_calibration() for ADC in mydesign.ADCs ]
   [ ADC.print_DVW_calibration() for ADC in mydesign.ADCs ]
@@ -308,61 +336,64 @@ if ADC_DVW_cal:
 
 
 
-Nfft = 4096
-nof_lanes = 8
 mydesign.feed = FEED
 
 
 if False:
+  """Debug:
+  Capture 100 snapshots and plot them all"""
   [ ADC.get_snapshot(count=100) for ADC in mydesign.ADCs ]
   [ ADC.dump_snapshot() for ADC in mydesign.ADCs ]
 
-
-fig, axs = plt.subplots(nrows = len(mydesign.ADCs), 
-                        ncols = 3,
-                        sharex='col', sharey='col',
-                        )
-for ADC_axs, ADC in zip(axs, mydesign.ADCs):
-  ADC.get_snapshot()
-  ADC.plot_interleaved_data(ADC_axs)
-plt.tight_layout()
-plt.show(block=False)
+if False:
+  """Debug:
+  Capture count snapshots synchronously to PPS and plot them all"""
+  count = 1
+  fig, axs = plt.subplots(nrows = len(mydesign.ADCs), 
+                          ncols = 3,
+                          sharex='col', sharey='col',
+                          )
+  for ADC_axs, ADC in zip(axs, mydesign.ADCs):
+    ADC.get_snapshot(man_trig=False, count=count)
+    ADC.plot_interleaved_data(ADC_axs)
+  plt.tight_layout()
+  plt.show(block=False)
 
 
 
 if True:
+  """Reset and configure SEFRAM.
+  SEFRAM may be disabled when a dedicated ROACH will be assigned to this."""
   print('SEFRAM Configuration')
   
   mydesign.SEFRAM.disable()
   mydesign.cnt_rst()
   time.sleep(0.2)
   
-  
-  
+  # SEFRAM
   Nspec_per_sec = mydesign.SEFRAM.Fe / mydesign.SEFRAM.Nfft
   acc_len = int(Nspec_per_sec // 10)
   mydesign.SEFRAM.acc_len = acc_len
-  
   print('vacc_n_frmr_acc_cnt = ', mydesign.SEFRAM.acc_cnt)
-  
-  fft_shift_reg = 0b1111111111
-  mydesign.SEFRAM.fft_shift = fft_shift_reg
-  print('SEFRAM FFT gain = ', mydesign.SEFRAM.fft_gain)
   
   mydesign.SEFRAM.dst_addr = ("192.168.41.1", 0xcece)
   mydesign.SEFRAM.IFG = 100000
   mydesign.SEFRAM.print_datarate()
-  
-  # fpga.write_int('vacc_n_frmr_pcktizer_ADC_freq', int(Fe), blindwrite=True)
-  # set during SEFRAM instanciation
-  
-  # mydesign.SEFRAM.ID = 0xcece
-  # set in SEFRAM constructor
 
   mydesign.SEFRAM.arm()    # à renomer
 
 
 if True:
+  # FFT shift of PFB/FFT (required for pulsar "BHR",  and SEFRAM if used)
+  fft_shift_reg = 0b1111111111
+  mydesign.SEFRAM.fft_shift = fft_shift_reg
+  print('SEFRAM FFT gain = ', mydesign.SEFRAM.fft_gain)
+    
+
+
+if True:
+  """Reset and configure Pulsar channelizer.
+  REQUIRED"""
   print('Channelizer Configuration')
   
   mydesign.Channelizer.disable()
@@ -379,9 +410,12 @@ if True:
   mydesign.Channelizer.scale = scale
   
   mydesign.Channelizer.enable()
-  
+  mydesign.Channelizer.arm()
+
 
 if False:
+  """DEBUG:
+  Catch 10G data and control signals on 10GbE0 interface for debug"""
   snap_name = 'TGbEsnap'
   data = mydesign.fpga.snapshots[snap_name].read_raw(man_valid=True, man_trig=False)
   dt_snap=np.dtype([
@@ -391,15 +425,16 @@ if False:
       ('data', np.int8, 8),
       ])
   tmp  = np.frombuffer(data[0]['data'], dtype=dt_snap)
-  fig, axs = plt.subplots(nrows = 3, 
-                          ncols = 1,
-                          sharex='col', sharey='col',
-                          )
-  axs[0].plot(tmp['valid'], '.')
-  axs[1].plot(tmp['eof'], 'x')
-  axs[2].plot(tmp['data'],'+')
+  # fig, axs = plt.subplots(nrows = 3, 
+  #                         ncols = 1,
+  #                         sharex='col', sharey='col',
+  #                         )
+  # axs[0].plot(tmp['valid'], '.')
+  # axs[1].plot(tmp['eof'], 'x')
+  # axs[2].plot(tmp['data'],'+')
 
 
+# Arm system and wait for PPS to trigger dataflow and processing
 print('Wait for half second and arm PPS_trigger')
 mydesign.arm_PPS()
 mydesign.monitor()
@@ -413,24 +448,66 @@ mydesign.monitor()
 
 mydesign.monitor()
 
-# after dummy frame, allow outputing data and starting framer 
+# after dummy frame, allow outputing SEFRAM data and starting framer 
 mydesign.SEFRAM.enable()
 
 mydesign.SEFRAM.time = "now"  # set time to current UNIX timestamp
 print(mydesign.SEFRAM.time)
 
 
-time.sleep(1)
 mydesign.monitor()
 time.sleep(1)
 mydesign.monitor()
 time.sleep(1)
 mydesign.monitor()
 time.sleep(1)
+mydesign.monitor()
+print("System is running")
+# configuration is done.  Carri is receiving data.
 
 
 
 
+
+
+1/0
+# After this, this is code to test counter reset for Ismael pulsar integration
+
+# Test restarting datastreams
+time.sleep(2)
+mydesign.monitor()
+print("System to be restarted now")
+mydesign.restart(at='now')
+#restart(mydesign, at='now')
+
+mydesign.monitor()
+time.sleep(1)
+mydesign.monitor()
+time.sleep(1)
+mydesign.monitor()
+time.sleep(1)
+mydesign.monitor()
+time.sleep(1)
+mydesign.monitor()
+print("System is running")
+
+
+# Test restarting datastreams at a specific time
+time.sleep(2)
+mydesign.monitor()
+print("System to be restarted in 10s")
+mydesign.restart(at=int(time.time()) + 10)
+
+mydesign.monitor()
+time.sleep(1)
+mydesign.monitor()
+time.sleep(1)
+mydesign.monitor()
+time.sleep(1)
+mydesign.monitor()
+time.sleep(1)
+mydesign.monitor()
+print("System is running")
 
 
 

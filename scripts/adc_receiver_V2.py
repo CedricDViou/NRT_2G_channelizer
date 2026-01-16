@@ -61,15 +61,11 @@ histogram = imp.reload(histogram)
 
 
 roach2 = "192.168.40.71"
-bitstream = "../bof/adc_receiver_v2/adc_receiver_v2_2024_Apr_03_1713.fpg"
-bitstream = "../bof/adc_receiver_v2/adc_receiver_v2_2024_Apr_05_0946.fpg"
-bitstream = "../bof/adc_receiver_v2/adc_receiver_v2_2024_Apr_05_1818.fpg"
-bitstream = "../bof/adc_receiver_v2/adc_receiver_v2_2024_Oct_28_1027.fpg"
-bitstream = "../bof/adc_receiver_v2/adc_receiver_v2_2024_Oct_30_1703.fpg"
-bitstream = "../bof/adc_receiver_v2/adc_receiver_v2_2024_Oct_31_1637.fpg"
+bitstream = "../bof/adc_receiver/adc_receiver_v2_2024_Nov_14_2125.fpg"
 
 
-conf_Valon = True
+
+conf_Valon = False
 ADC_DVW_cal = True
 ADC_OGP_cal = True
 SEFRAM_conf = False
@@ -88,7 +84,7 @@ if conf_Valon:
                    FB=Fin/1e6,
                    PB=-4,
                    )
-Valon.print_config()
+  Valon.print_config()
 
 
 # class to control CASPER FPGA design for NRT channelizer
@@ -271,8 +267,8 @@ for d in dev:
 print()
 
 print("PPS?")
-if mydesign.PPS_presents(nof_PPS=2):
-    print('PPS found!')
+#if mydesign.PPS_presents(nof_PPS=2):
+#    print('PPS found!')
 
 if ADC_DVW_cal:
   print('Calibrating ADCs')
@@ -314,10 +310,12 @@ receiver_configs = [
                     #{"Fc":1.800e9, "decimation": 2, "dst_IP": 0xc0a805b5, "dsp_port": 0xce02, },
                     #{"Fc":1.6e9, "decimation": 2, "dst_IP": 0xc0a805b4, "dsp_port": 0xce00, },
                     #{"Fc":1.6e9, "decimation": 8, "dst_IP": 0xc0a805b5, "dsp_port": 0xce02, },
-                    {"Fc":1.000e9, "decimation": 8, "dst_IP": 0xc0a805be, "dsp_port": 0xce00, },  # OH
-                    {"Fc":1.100e9, "decimation": 8, "dst_IP": 0xc0a805be, "dsp_port": 0xce01, },  # OH
-                    {"Fc":1.200e9, "decimation": 8, "dst_IP": 0xc0a805bf, "dsp_port": 0xce02, },  # OH
-                    {"Fc":1.300e9, "decimation": 8, "dst_IP": 0xc0a805bf, "dsp_port": 0xce03, },  # OH
+                    
+                    {"Fc":1.000e9, "decimation": 2, "dst_IP": 0xc0a805b4, "dsp_port": 10000, },
+                    {"Fc":1.100e9, "decimation": 2, "dst_IP": 0xc0a805b4, "dsp_port": 10001, },
+                    {"Fc":1.200e9, "decimation": 2, "dst_IP": 0xc0a805b5, "dsp_port": 10002, },
+                    {"Fc":1.300e9, "decimation": 2, "dst_IP": 0xc0a805b5, "dsp_port": 10003, },
+                    
                     #{"Fc":1.666e9, "decimation": 8, "dst_IP": 0xc0a805bf, "dsp_port": 0xce00, },  # OH
                     #{"Fc":1.610e9, "decimation": 8, "dst_IP": 0xc0a805be, "dsp_port": 0xce02, },  # OH
                     #{"Fc":1.715e9, "decimation": 8, "dst_IP": 0xc0a805b5, "dsp_port": 0xce02, },  # OH
