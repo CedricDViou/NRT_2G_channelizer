@@ -338,7 +338,7 @@ class receiver(object):
     self.fpga.write_int(self.network_basename + 'hdr_nof_spf'       , 2048)
     self.fpga.write_int(self.network_basename + 'hdr7_free'         , 6)
 
-    print('Config IP/UDP')
+    print('Config IP/UDP: %08x:%d' % (dst_ip, dst_port))
     self.fpga.write_int(self.network_basename + 'dst_ip', dst_ip, blindwrite=True)
     self.fpga.write_int(self.network_basename + 'dst_port', dst_port)
 

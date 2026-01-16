@@ -78,7 +78,8 @@ class ADC(object):
     self.ADC_write = {'offset': self.set_spi_offset_reg,
                         'gain': self.set_spi_gain_reg,
                        'phase': self.set_spi_phase_reg,
-                      }                
+                      }   
+    self.DVW_cal = None       
   
     self.ADC_nof_bits = 8
     self.ADC_bins = np.arange(-2**(self.ADC_nof_bits-1), 2**(self.ADC_nof_bits-1)+1) - 0.5
@@ -125,6 +126,20 @@ class ADC(object):
     opt0, glitches0  = adc5g.tools.calibrate_mmcm_phase(self.fpga, self.zdok_n, [self.snapshot.name,])
     self.DVW_cal = opt0, glitches0
     adc5g.tools.unset_test_mode(self.fpga, self.zdok_n)
+
+  def set_ADC_DVW(self):
+    """
+    Set the ADC DVW calibration parameters
+    """
+    adc5g.tools.set_test_mode(self.fpga, self.zdok_n)
+    # reset MMCM phase
+    for ps in range(ps_range):
+      adc5g.opb.inc_mmcm_phase(self.fpga, self.zdok_n, inc=0)
+    # set MMCM phase
+    for ps in range(self.DVW_cal[0]):
+      adc5g.opb.inc_mmcm_phase(self.fpga, self.zdok_n, roach, zdok_n)
+    adc5g.tools.unset_test_mode(self.fpga, self.zdok_n)
+
 
   def print_DVW_calibration(self):
     print(adc5g.tools.pretty_glitch_profile(*self.DVW_cal))
